@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Smart Help</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Lexend:wght@500;600;700&display=swap">
+<style>
+/* Layout: một cột khổ điện thoại (tối đa 440px) căn giữa; đầu trang dính trên, thanh tab dính dưới. */
+:root{
+  --bg:#e9efed; --surface:#ffffff; --raised:#f3f7f6; --ink:#13231f; --muted:#5b6d67; --line:#d9e2df;
+  --accent:#0d7566; --on-accent:#ffffff; --accent-soft:#def0ec; --star:#c98a00;
+  --ok:#1a7f45; --ok-soft:#dcf2e4; --warn:#8a5a00; --warn-soft:#fbefd2; --bad:#b3362b; --bad-soft:#fbe2df; --info:#245fa8; --info-soft:#deeaf9;
+  --font-display:"Lexend","Be Vietnam Pro",system-ui,sans-serif;
+  --font-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0b1210; --surface:#141d1a; --raised:#1b2623; --ink:#e6efec; --muted:#9bb0a9; --line:#2a3a35;
+  --accent:#4fc4af; --on-accent:#06231e; --accent-soft:#16332e; --star:#f0c050;
+  --ok:#6fd699; --ok-soft:#143524; --warn:#f0c468; --warn-soft:#3a2e10; --bad:#ff9c90; --bad-soft:#44201c; --info:#8fbcf5; --info-soft:#17304f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0b1210; --surface:#141d1a; --raised:#1b2623; --ink:#e6efec; --muted:#9bb0a9; --line:#2a3a35;
+  --accent:#4fc4af; --on-accent:#06231e; --accent-soft:#16332e; --star:#f0c050;
+  --ok:#6fd699; --ok-soft:#143524; --warn:#f0c468; --warn-soft:#3a2e10; --bad:#ff9c90; --bad-soft:#44201c; --info:#8fbcf5; --info-soft:#17304f; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+#app{max-width:440px;margin:0 auto;min-height:100%;background:var(--surface);display:flex;flex-direction:column}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:1.75rem;font-weight:700}
+h2{font-size:1.05rem;font-weight:600}
+h3{font-size:.95rem;font-weight:600}
+p{margin:0}
+.pad{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;min-height:52px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top h2{flex:1;min-width:0}
+main{flex:1;min-width:0}
+.tabs{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;min-width:0;background:none;border:0;padding:8px 2px 7px;font:inherit;font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.tabs button[aria-current="true"]{color:var(--accent);font-weight:600}
+.tabs svg,.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font-family:inherit}
+.btn{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:10px 16px;cursor:pointer;text-align:center}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:6px 12px;font-size:.85rem;border-radius:8px}
+.btn.full{width:100%}
+.back{background:none;border:0;color:var(--ink);padding:6px;margin-left:-6px;cursor:pointer;display:flex}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
+button.card{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.ava{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--font-display);font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.ava.lg{width:68px;height:68px;font-size:1.4rem}
+.chip{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--raised);color:var(--muted);border:1px solid var(--line)}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.pill.pending{background:var(--warn-soft);color:var(--warn)} .pill.accepted{background:var(--info-soft);color:var(--info)}
+.pill.working{background:var(--accent-soft);color:var(--accent)} .pill.done{background:var(--ok-soft);color:var(--ok)}
+.pill.cancelled,.pill.rejected{background:var(--bad-soft);color:var(--bad)}
+.ver{color:var(--ok);font-size:.75rem;font-weight:600}
+.star{color:var(--star);font-weight:600;font-variant-numeric:tabular-nums}
+.price{font-family:var(--font-display);font-weight:600;font-variant-numeric:tabular-nums}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:500;min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+textarea{min-height:76px;resize:vertical}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filters select{padding:8px 6px;font-size:.85rem}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-weight:400;cursor:pointer}
+.checks input{width:auto}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
+.kv span:last-child{text-align:right;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.empty{text-align:center;color:var(--muted);padding:32px 12px;font-size:.9rem}
+.hero{background:var(--accent);color:var(--on-accent);padding-block:40px 32px}
+.hero p{opacity:.92}
+.hero .btn{background:var(--on-accent);color:var(--accent);border-color:var(--on-accent)}
+.hero .btn.ghost{background:transparent;color:var(--on-accent)}
+.brand{font-family:var(--font-display);font-weight:700;font-size:1.1rem;letter-spacing:.01em}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--font-display);font-weight:700;display:flex;align-items:center;justify-content:center}
+.big{font-family:var(--font-display);font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
+.msgs{display:flex;flex-direction:column;gap:6px}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--raised);overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
+.send{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;gap:8px;padding-block:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stars{display:flex;gap:4px}
+.stars button{background:none;border:0;font-size:2rem;line-height:1;color:var(--line);cursor:pointer;padding:0 2px}
+.stars button.on{color:var(--star)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:999px;font-size:.88rem;z-index:20;max-width:calc(100% - 32px);text-align:center}
+.demo{background:var(--warn-soft);color:var(--warn);font-size:.8rem;padding:8px 12px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast" hidden></div>
+
+<script>
+const SERVICES=['Dọn nhà','Nấu ăn','Trông trẻ','Chăm người già','Giặt ủi'];
+const AREAS=['Cầu Giấy','Đống Đa','Thanh Xuân','Hà Đông','Long Biên','Nam Từ Liêm'];
+const DAYS=['T2','T3','T4','T5','T6','T7','CN'];
+const STATUS={pending:'Chờ xác nhận',accepted:'Đã nhận',working:'Đang làm',done:'Hoàn thành',cancelled:'Đã hủy',rejected:'Bị từ chối'};
+const KEY='smarthelp-v1';
+const ME={renter:'u1',helper:'h1'};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vnd=n=>Number(n).toLocaleString('vi-VN')+'đ';
+const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{const p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s};
+const uid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*1e3);
+const initials=n=>String(n).trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
+
+function seed(){return{
+  renters:{u1:{name:'Trần Mai Anh',phone:'0901 234 567',address:'Số 12 ngõ 80 Trần Thái Tông, Cầu Giấy'},u2:{name:'Lê Minh Tuấn',phone:'0988 111 222',address:'Chung cư Hồ Gươm Plaza, Hà Đông'}},
+  helpers:[
+    {id:'h1',name:'Nguyễn Thị Hoa',age:46,area:'Cầu Giấy',skills:['Dọn nhà','Nấu ăn','Giặt ủi'],price:70000,exp:8,verified:true,free:['T2','T3','T4','T5','T6'],phone:'0912 345 678',bio:'Quê Nam Định, làm giúp việc ở Hà Nội 8 năm. Nấu được món Bắc, gọn gàng, đúng giờ.',reviews:[{by:'Trần Mai Anh',stars:5,text:'Cô Hoa làm rất sạch, nấu ăn hợp khẩu vị cả nhà.'},{by:'Phạm Thu Hà',stars:5,text:'Đúng giờ, cẩn thận.'},{by:'Lê Minh Tuấn',stars:4,text:'Làm tốt, hơi ít nói.'}]},
+    {id:'h2',name:'Trần Thị Lan',age:39,area:'Đống Đa',skills:['Trông trẻ','Nấu ăn'],price:85000,exp:6,verified:true,free:['T2','T3','T4','T5','T6','T7'],phone:'0913 222 333',bio:'Từng làm cô nuôi dạy trẻ ở trường mầm non tư thục. Có kinh nghiệm chăm bé từ 6 tháng tuổi.',reviews:[{by:'Vũ Hồng Nhung',stars:5,text:'Bé nhà mình rất quý cô Lan.'},{by:'Đỗ Quang Huy',stars:5,text:'Chu đáo, báo tình hình bé thường xuyên.'}]},
+    {id:'h3',name:'Phạm Thị Thu',age:52,area:'Thanh Xuân',skills:['Chăm người già','Nấu ăn','Dọn nhà'],price:80000,exp:12,verified:true,free:['T2','T3','T4','T5','T6','T7','CN'],phone:'0914 555 666',bio:'12 năm chăm sóc người cao tuổi, biết đo huyết áp, hỗ trợ tập phục hồi chức năng cơ bản.',reviews:[{by:'Ngô Văn Bình',stars:5,text:'Chăm bà nội tôi rất tận tình.'},{by:'Hoàng Thị Yến',stars:4,text:'Kinh nghiệm, kiên nhẫn.'}]},
+    {id:'h4',name:'Lê Thị Hương',age:33,area:'Hà Đông',skills:['Dọn nhà','Giặt ủi'],price:60000,exp:3,verified:false,free:['T7','CN'],phone:'0915 777 888',bio:'Nhận dọn nhà cuối tuần. Nhanh nhẹn, tự mang dụng cụ nếu cần.',reviews:[{by:'Bùi Thanh Tâm',stars:4,text:'Dọn sạch, giá hợp lý.'}]},
+    {id:'h5',name:'Đặng Thị Mai',age:44,area:'Long Biên',skills:['Nấu ăn','Dọn nhà','Trông trẻ'],price:75000,exp:7,verified:true,free:['T2','T4','T6'],phone:'0916 999 000',bio:'Nấu cơm gia đình, đi chợ hộ, đón bé tan học. Ưu tiên việc cố định theo tuần.',reviews:[{by:'Trịnh Ngọc Ánh',stars:5,text:'Cơm cô Mai nấu ngon như cơm mẹ.'},{by:'Lý Đức Long',stars:5,text:'Rất đáng tin.'},{by:'Mai Phương Thảo',stars:4,text:'Ổn, sẽ thuê tiếp.'}]},
+    {id:'h6',name:'Vũ Thị Ngân',age:28,area:'Nam Từ Liêm',skills:['Trông trẻ','Giặt ủi'],price:65000,exp:2,verified:false,free:['T2','T3','T4','T5','T6'],phone:'0917 123 123',bio:'Tốt nghiệp trung cấp sư phạm mầm non, yêu trẻ, biết tiếng Anh giao tiếp cơ bản.',reviews:[]}
+  ],
+  jobs:[
+    {id:'j1',renterId:'u1',title:'Cần người nấu cơm tối 5 buổi mỗi tuần',service:'Nấu ăn',area:'Cầu Giấy',schedule:'T2 đến T6, 17h–19h',pay:'4.500.000đ/tháng',desc:'Nhà 4 người, ăn nhạt. Đi chợ hộ, tiền chợ tính riêng.',applicants:['h5']},
+    {id:'j2',renterId:'u2',title:'Dọn nhà chung cư 80m² mỗi thứ Bảy',service:'Dọn nhà',area:'Hà Đông',schedule:'Thứ Bảy, 8h–11h',pay:'75.000đ/giờ',desc:'Lau nhà, hút bụi, dọn bếp và 2 nhà vệ sinh. Dụng cụ có sẵn.',applicants:[]},
+    {id:'j3',renterId:'u2',title:'Tìm người giặt ủi và dọn nhà 3 buổi mỗi tuần',service:'Giặt ủi',area:'Cầu Giấy',schedule:'T2, T4, T6 buổi sáng',pay:'70.000đ/giờ',desc:'Mỗi buổi khoảng 3 tiếng. Muốn làm lâu dài.',applicants:[]}
+  ],
+  bookings:[
+    {id:'b1',renterId:'u1',helperId:'h1',service:'Dọn nhà',date:day(-6),time:'08:00',hours:3,address:'Số 12 ngõ 80 Trần Thái Tông, Cầu Giấy',note:'',total:210000,status:'done',paid:true,review:{stars:5,text:'Cô Hoa làm rất sạch, nấu ăn hợp khẩu vị cả nhà.'}},
+    {id:'b2',renterId:'u1',helperId:'h1',service:'Nấu ăn',date:day(2),time:'17:00',hours:2,address:'Số 12 ngõ 80 Trần Thái Tông, Cầu Giấy',note:'Nhà có trẻ nhỏ, nấu ít cay.',total:140000,status:'pending',paid:false,review:null},
+    {id:'b3',renterId:'u1',helperId:'h2',service:'Trông trẻ',date:day(1),time:'14:00',hours:4,address:'Số 12 ngõ 80 Trần Thái Tông, Cầu Giấy',note:'Bé 3 tuổi, ngủ trưa đến 15h.',total:340000,status:'accepted',paid:false,review:null},
+    {id:'b4',renterId:'u2',helperId:'h1',service:'Dọn nhà',date:day(0),time:'09:00',hours:3,address:'Chung cư Hồ Gươm Plaza, Hà Đông',note:'',total:210000,status:'accepted',paid:false,review:null}
+  ],
+  chats:{'u1|h1':[{from:'r',text:'Chào cô Hoa, thứ Sáu này cô nấu giúp cháu bữa tối được không ạ?'},{from:'h',text:'Chào cháu, cô rảnh từ 5 giờ chiều nhé.'}]}
+}}
+
+let D=null, S={user:null,tab:null,view:{name:'landing'},filter:{service:'',area:'',max:''},jobFilter:''};
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.D&&o.D.helpers){D=o.D;if(o.user){S.user=o.user;S.tab=o.user.role==='renter'?'find':'new';S.view={name:'tab'}}}}}catch(e){}if(!D)D=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({D,user:S.user}))}catch(e){}}
+
+const helper=id=>D.helpers.find(h=>h.id===id);
+const rating=h=>h.reviews.length?(h.reviews.reduce((a,r)=>a+r.stars,0)/h.reviews.length):0;
+const ratingTxt=h=>h.reviews.length?'★ '+rating(h).toFixed(1).replace('.',',')+' ('+h.reviews.length+')':'Chưa có đánh giá';
+const ava=(n,lg)=>'<span class="ava'+(lg?' lg':'')+'" aria-hidden="true">'+esc(initials(n))+'</span>';
+const pill=s=>'<span class="pill '+s+'">'+STATUS[s]+'</span>';
+const opts=(arr,cur,all)=>'<option value="">'+all+'</option>'+arr.map(a=>'<option'+(a===cur?' selected':'')+'>'+esc(a)+'</option>').join('');
+const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const IC={
+  find:icon('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  jobs:icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+  orders:icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  chat:icon('<path d="M4 5h16v11H9l-5 4z"/>'),
+  me:icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
+  income:icon('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'),
+  back:icon('<path d="M15 5l-7 7 7 7"/>')
+};
+const TABS={
+  renter:[['find','Tìm người',IC.find],['jobs','Tin tuyển',IC.jobs],['orders','Đơn của tôi',IC.orders],['chat','Tin nhắn',IC.chat],['me','Tài khoản',IC.me]],
+  helper:[['new','Việc mới',IC.find],['sched','Lịch làm',IC.orders],['chat','Tin nhắn',IC.chat],['income','Thu nhập',IC.income],['me','Hồ sơ',IC.me]]
+};
+
+let toastT;
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2400)}
+function go(name,id){S.view={name,id};render();window.scrollTo(0,0)}
+function tab(t){S.tab=t;S.view={name:'tab'};render();window.scrollTo(0,0)}
+
+/* ---------- Màn hình chung ---------- */
+function vLanding(){return `
+<div class="hero pad stack">
+  <span class="brand">Smart Help</span>
+  <h1>Tìm người giúp việc đáng tin cho gia đình bạn</h1>
+  <p>Xem hồ sơ có xác minh, đọc đánh giá thật từ những gia đình đã thuê, đặt lịch và trò chuyện ngay trong ứng dụng.</p>
+  <div class="row"><button class="btn" data-act="login" data-id="renter">Tôi cần thuê người</button><button class="btn ghost" data-act="login" data-id="helper">Tôi là người giúp việc</button></div>
+</div>
+<div class="pad stack" style="gap:24px">
+  <div class="stack"><h2>Vì sao có Smart Help</h2>
+    <p class="muted">Tìm người giúp việc hiện nay chủ yếu qua người quen hoặc trung tâm môi giới: mất phí, không biết rõ lai lịch, và người làm thì không có gì chứng minh kinh nghiệm của mình. Smart Help để hai bên tự tìm và chọn nhau một cách minh bạch.</p></div>
+  <div class="stack"><h2>Cách hoạt động</h2>
+    <ol class="steps">
+      <li><div><h3>Tìm hoặc đăng tin</h3><p class="muted small">Lọc người giúp việc theo khu vực, loại việc, mức giá. Hoặc đăng tin để người phù hợp tự ứng tuyển.</p></div></li>
+      <li><div><h3>Xem hồ sơ và trò chuyện</h3><p class="muted small">Kinh nghiệm, kỹ năng, đánh giá từ các gia đình trước đều hiện rõ.</p></div></li>
+      <li><div><h3>Đặt lịch</h3><p class="muted small">Chọn ngày giờ, biết tổng tiền trước khi xác nhận.</p></div></li>
+      <li><div><h3>Thanh toán và đánh giá</h3><p class="muted small">Xong việc mới trả tiền. Đánh giá của bạn giúp gia đình sau chọn đúng người.</p></div></li>
+    </ol></div>
+  <div class="stack"><h2>Dành cho cả hai phía</h2>
+    <div class="card"><h3>Gia đình cần thuê</h3><p class="muted small">Hồ sơ xác minh, đánh giá thật, giá rõ ràng, quản lý mọi đơn ở một nơi.</p></div>
+    <div class="card"><h3>Người giúp việc</h3><p class="muted small">Tự đặt giá và lịch rảnh, không qua môi giới, có hồ sơ nghề và sổ thu nhập.</p></div></div>
+  <button class="btn full" data-act="login" data-id="renter">Dùng thử ngay</button>
+  <p class="muted small" style="text-align:center">Bản demo cho môn Đổi mới sáng tạo. Dữ liệu là dữ liệu mẫu.</p>
+</div>`}
+
+function vLogin(){const role=S.view.id||'renter';const r=role==='renter';const n=r?D.renters.u1.name:helper('h1').name;const p=r?D.renters.u1.phone:helper('h1').phone;return `
+<div class="top"><button class="back" data-act="landing" aria-label="Quay lại">${IC.back}</button><h2>Đăng nhập</h2></div>
+<form class="pad stack" data-form="login">
+  <div class="demo">Bản demo: thông tin đã điền sẵn, bấm Đăng nhập để vào. Không cần mật khẩu thật.</div>
+  <label>Bạn là
+    <select id="login-role" name="role"><option value="renter"${r?' selected':''}>Người thuê</option><option value="helper"${r?'':' selected'}>Người giúp việc</option></select></label>
+  <label>Họ tên<input id="login-name" name="name" value="${esc(n)}" required></label>
+  <label>Số điện thoại<input id="login-phone" name="phone" inputmode="tel" value="${esc(p)}" required></label>
+  <label>Mật khẩu<input id="login-pass" name="pass" type="password" value="123456"></label>
+  <button class="btn full">Đăng nhập</button>
+  <p class="muted small" style="text-align:center">Chưa có tài khoản? Điền thông tin ở trên rồi bấm Đăng nhập, app sẽ tạo tài khoản cho bạn.</p>
+</form>`}
+
+function chatKeyList(){const r=S.user.role==='renter';return Object.keys(D.chats).filter(k=>r?k.startsWith(ME.renter+'|'):k.endsWith('|'+ME.helper))}
+function chatOther(k){const[rid,hid]=k.split('|');return S.user.role==='renter'?helper(hid).name:(D.renters[rid]||{name:'Khách'}).name}
+function vChatList(){const ks=chatKeyList();if(!ks.length)return '<div class="empty">Chưa có cuộc trò chuyện nào.</div>';
+  return '<div class="pad stack">'+ks.map(k=>{const m=D.chats[k];const last=m[m.length-1];const n=chatOther(k);return `<button class="card" data-act="chat" data-id="${k}"><div class="row" style="flex-wrap:nowrap">${ava(n)}<div class="grow"><h3>${esc(n)}</h3><p class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${last?esc(last.text):'Bắt đầu trò chuyện'}</p></div></div></button>`}).join('')+'</div>'}
+function vChat(){const k=S.view.id;const m=D.chats[k]||[];const mine=S.user.role==='renter'?'r':'h';return `
+<div class="pad"><div class="msgs">${m.length?m.map(x=>'<div class="msg'+(x.from===mine?' me':'')+'">'+esc(x.text)+'</div>').join(''):'<div class="empty">Gửi lời chào để bắt đầu.</div>'}</div></div>
+<form class="send" data-form="send"><input id="chat-input" name="text" placeholder="Nhập tin nhắn" autocomplete="off" aria-label="Tin nhắn"><button class="btn">Gửi</button></form>`}
+
+/* ---------- Người thuê ---------- */
+function vFind(){const f=S.filter;const list=D.helpers.filter(h=>(!f.service||h.skills.includes(f.service))&&(!f.area||h.area===f.area)&&(!f.max||h.price<=+f.max)).sort((a,b)=>rating(b)-rating(a));
+  return `<div class="pad stack">
+  <div class="filters">
+    <select id="f-service" data-filter="service" aria-label="Loại việc">${opts(SERVICES,f.service,'Mọi việc')}</select>
+    <select id="f-area" data-filter="area" aria-label="Khu vực">${opts(AREAS,f.area,'Mọi quận')}</select>
+    <select id="f-max" data-filter="max" aria-label="Giá tối đa"><option value="">Mọi giá</option>${[60000,70000,80000].map(v=>'<option value="'+v+'"'+(+f.max===v?' selected':'')+'>Đến '+v/1000+'k/giờ</option>').join('')}</select>
+  </div>
+  <p class="muted small">${list.length} người phù hợp</p>
+  ${list.length?list.map(h=>`<button class="card" data-act="helper" data-id="${h.id}">
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ava(h.name)}
+      <div class="grow"><div class="row" style="justify-content:space-between"><h3>${esc(h.name)}</h3><span class="price">${vnd(h.price)}/giờ</span></div>
+      <p class="small"><span class="star">${ratingTxt(h)}</span> · ${esc(h.area)} · ${h.exp} năm kinh nghiệm</p>
+      ${h.verified?'<span class="ver">✓ Đã xác minh</span>':''}</div></div>
+    <div class="row">${h.skills.map(s=>'<span class="chip">'+esc(s)+'</span>').join('')}</div></button>`).join(''):'<div class="empty">Không có ai khớp bộ lọc. Thử nới điều kiện.</div>'}
+  </div>`}
+
+function vHelper(){const h=helper(S.view.id);return `<div class="pad stack">
+  <div class="row" style="flex-wrap:nowrap">${ava(h.name,true)}<div class="grow"><h2>${esc(h.name)}</h2><p class="small muted">${h.age} tuổi · ${esc(h.area)}</p><p class="small"><span class="star">${ratingTxt(h)}</span> ${h.verified?'· <span class="ver">✓ Đã xác minh căn cước</span>':'· <span class="muted">Chưa xác minh</span>'}</p></div></div>
+  <p>${esc(h.bio)}</p>
+  <div class="card"><div class="kv"><span class="muted">Giá</span><span class="price">${vnd(h.price)}/giờ</span></div><div class="kv"><span class="muted">Kinh nghiệm</span><span>${h.exp} năm</span></div><div class="kv"><span class="muted">Ngày rảnh</span><span>${h.free.map(esc).join(', ')||'Chưa cập nhật'}</span></div></div>
+  <div class="row">${h.skills.map(s=>'<span class="chip">'+esc(s)+'</span>').join('')}</div>
+  <div class="row"><button class="btn grow" data-act="book" data-id="${h.id}">Đặt lịch</button><button class="btn ghost" data-act="chat" data-id="${ME.renter}|${h.id}">Nhắn tin</button></div>
+  <h2>Đánh giá (${h.reviews.length})</h2>
+  ${h.reviews.length?h.reviews.map(r=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(r.by)}</h3><span class="star">${'★'.repeat(r.stars)}</span></div><p class="small">${esc(r.text)}</p></div>`).join(''):'<p class="muted small">Chưa có đánh giá nào.</p>'}
+  </div>`}
+
+function vBook(){const h=helper(S.view.id);const u=D.renters.u1;return `<form class="pad stack" data-form="book">
+  <div class="row" style="flex-wrap:nowrap">${ava(h.name)}<div class="grow"><h3>${esc(h.name)}</h3><p class="small muted">${vnd(h.price)}/giờ</p></div></div>
+  <label>Loại việc<select id="bk-service" name="service">${h.skills.map(s=>'<option>'+esc(s)+'</option>').join('')}</select></label>
+  <div class="row" style="flex-wrap:nowrap"><label class="grow">Ngày<input id="bk-date" name="date" type="date" value="${day(1)}" min="${day(0)}" required></label><label class="grow">Giờ bắt đầu<input id="bk-time" name="time" type="time" value="08:00" required></label></div>
+  <label>Số giờ<select id="bk-hours" name="hours">${[2,3,4,5,6,8].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' giờ</option>').join('')}</select></label>
+  <label>Địa chỉ<input id="bk-address" name="address" value="${esc(u.address)}" required></label>
+  <label>Ghi chú cho người giúp việc<textarea id="bk-note" name="note" placeholder="Ví dụ: nhà có thú cưng, mang theo dụng cụ"></textarea></label>
+  <div class="card"><div class="kv"><span class="muted">Tổng tiền</span><span class="price" id="bk-total" data-price="${h.price}">${vnd(h.price*3)}</span></div><p class="muted small">Trả sau khi hoàn thành công việc.</p></div>
+  <button class="btn full">Xác nhận đặt lịch</button></form>`}
+
+function vJobsRenter(){const mine=D.jobs.filter(j=>j.renterId===ME.renter);return `<div class="pad stack">
+  <button class="btn full" data-act="post">Đăng tin tuyển mới</button>
+  ${mine.length?mine.map(j=>`<div class="card"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.service)} · ${esc(j.area)} · ${esc(j.schedule)}</p><p class="small">${esc(j.desc)}</p><div class="kv"><span class="muted">Mức trả</span><span>${esc(j.pay)}</span></div>
+    <p class="small"><strong>${j.applicants.length}</strong> người ứng tuyển</p>
+    ${j.applicants.map(id=>{const h=helper(id);return h?`<button class="card" data-act="helper" data-id="${h.id}"><div class="row" style="flex-wrap:nowrap">${ava(h.name)}<div class="grow"><h3>${esc(h.name)}</h3><p class="small"><span class="star">${ratingTxt(h)}</span> · ${vnd(h.price)}/giờ</p></div></div></button>`:''}).join('')}
+    <div class="row"><button class="btn danger sm" data-act="deljob" data-id="${j.id}">Gỡ tin</button></div></div>`).join(''):'<div class="empty">Bạn chưa đăng tin nào. Đăng tin để người giúp việc tự tìm đến bạn.</div>'}
+  </div>`}
+
+function vPost(){return `<form class="pad stack" data-form="post">
+  <label>Tiêu đề<input id="post-title" name="title" placeholder="Ví dụ: Cần người dọn nhà 2 buổi mỗi tuần" required></label>
+  <div class="row" style="flex-wrap:nowrap"><label class="grow">Loại việc<select id="post-service" name="service">${SERVICES.map(s=>'<option>'+s+'</option>').join('')}</select></label><label class="grow">Khu vực<select id="post-area" name="area">${AREAS.map(s=>'<option>'+s+'</option>').join('')}</select></label></div>
+  <label>Lịch làm<input id="post-schedule" name="schedule" placeholder="Ví dụ: T3 và T6, 8h–11h" required></label>
+  <label>Mức trả<input id="post-pay" name="pay" placeholder="Ví dụ: 70.000đ/giờ" required></label>
+  <label>Mô tả công việc<textarea id="post-desc" name="desc"></textarea></label>
+  <button class="btn full">Đăng tin</button></form>`}
+
+function bookingCard(b,role){const h=helper(b.helperId);const who=role==='renter'?h.name:(D.renters[b.renterId]||{name:'Khách'}).name;let acts='';
+  const chatBtn=`<button class="btn ghost sm" data-act="chat" data-id="${b.renterId}|${b.helperId}">Nhắn tin</button>`;
+  if(role==='renter'){
+    if(b.status==='pending'||b.status==='accepted')acts+=`<button class="btn danger sm" data-act="cancel" data-id="${b.id}">Hủy đơn</button>`;
+    if(b.status==='done'&&!b.paid)acts+=`<button class="btn sm" data-act="pay" data-id="${b.id}">Thanh toán</button>`;
+    if(b.status==='done'&&b.paid&&!b.review)acts+=`<button class="btn sm" data-act="review" data-id="${b.id}">Đánh giá</button>`;
+  }else{
+    if(b.status==='pending')acts+=`<button class="btn sm" data-act="accept" data-id="${b.id}">Nhận việc</button><button class="btn danger sm" data-act="reject" data-id="${b.id}">Từ chối</button>`;
+    if(b.status==='accepted')acts+=`<button class="btn sm" data-act="start" data-id="${b.id}">Bắt đầu làm</button>`;
+    if(b.status==='working')acts+=`<button class="btn sm" data-act="finish" data-id="${b.id}">Hoàn thành</button>`;
+  }
+  const payTxt=b.status==='done'?(b.paid?'<span class="ver">Đã thanh toán</span>':'<span class="muted small">Chưa thanh toán</span>'):'';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(b.service)} · ${esc(who)}</h3>${pill(b.status)}</div>
+    <p class="small muted">${fmtDate(b.date)} lúc ${esc(b.time)} · ${b.hours} giờ</p><p class="small">${esc(b.address)}</p>${b.note?'<p class="small muted">Ghi chú: '+esc(b.note)+'</p>':''}
+    <div class="kv"><span class="price">${vnd(b.total)}</span><span>${payTxt}</span></div>
+    ${b.review?'<p class="small"><span class="star">'+'★'.repeat(b.review.stars)+'</span> '+esc(b.review.text)+'</p>':''}
+    <div class="row">${acts}${chatBtn}</div></div>`}
+
+function vOrders(){const list=D.bookings.filter(b=>b.renterId===ME.renter).slice().reverse();return '<div class="pad stack">'+(list.length?list.map(b=>bookingCard(b,'renter')).join(''):'<div class="empty">Chưa có đơn nào. Vào tab Tìm người để đặt lịch.</div>')+'</div>'}
+
+function vPay(){const b=D.bookings.find(x=>x.id===S.view.id);const h=helper(b.helperId);return `<form class="pad stack" data-form="pay">
+  <div class="card"><div class="kv"><span class="muted">Người giúp việc</span><span>${esc(h.name)}</span></div><div class="kv"><span class="muted">Công việc</span><span>${esc(b.service)}, ${b.hours} giờ</span></div><div class="kv"><span class="muted">Ngày</span><span>${fmtDate(b.date)}</span></div><div class="kv"><span class="muted">Tổng tiền</span><span class="price">${vnd(b.total)}</span></div></div>
+  <label>Hình thức thanh toán<select id="pay-method" name="method"><option>Tiền mặt</option><option>Ví điện tử</option><option>Chuyển khoản ngân hàng</option></select></label>
+  <div class="demo">Thanh toán giả lập: không có giao dịch thật nào diễn ra.</div>
+  <button class="btn full">Thanh toán ${vnd(b.total)}</button></form>`}
+
+function vReview(){const b=D.bookings.find(x=>x.id===S.view.id);const h=helper(b.helperId);return `<form class="pad stack" data-form="review">
+  <div class="row" style="flex-wrap:nowrap">${ava(h.name)}<div class="grow"><h3>${esc(h.name)}</h3><p class="small muted">${esc(b.service)} · ${fmtDate(b.date)}</p></div></div>
+  <div><p class="small" style="font-weight:500">Bạn chấm mấy sao?</p><div class="stars" id="stars" data-n="5">${[1,2,3,4,5].map(n=>'<button type="button" class="on" data-act="star" data-id="'+n+'" aria-label="'+n+' sao">★</button>').join('')}</div></div>
+  <label>Nhận xét<textarea id="rv-text" name="text" placeholder="Người giúp việc làm thế nào?" required></textarea></label>
+  <button class="btn full">Gửi đánh giá</button></form>`}
+
+function vMeRenter(){const u=D.renters.u1;return `<div class="pad stack">
+  <div class="row" style="flex-wrap:nowrap">${ava(u.name,true)}<div class="grow"><h2>${esc(u.name)}</h2><p class="small muted">Người thuê · ${esc(u.phone)}</p></div></div>
+  <div class="card"><div class="kv"><span class="muted">Địa chỉ</span><span>${esc(u.address)}</span></div></div>
+  ${accountActions('helper','Chuyển sang vai người giúp việc')}</div>`}
+function accountActions(to,label){return `<button type="button" class="btn ghost full" data-act="switch" data-id="${to}">${label}</button>
+  <button type="button" class="btn ghost full" data-act="reset">Đặt lại dữ liệu mẫu</button>
+  <button type="button" class="btn danger full" data-act="logout">Đăng xuất</button>
+  <p class="muted small">Mẹo khi demo: đặt lịch ở vai người thuê, rồi chuyển sang vai người giúp việc để nhận việc và hoàn thành.</p>`}
+
+/* ---------- Người giúp việc ---------- */
+function vNew(){const inv=D.bookings.filter(b=>b.helperId===ME.helper&&b.status==='pending');const jobs=D.jobs.filter(j=>!S.jobFilter||j.service===S.jobFilter);return `<div class="pad stack">
+  <h2>Lời đặt lịch chờ bạn (${inv.length})</h2>
+  ${inv.length?inv.map(b=>bookingCard(b,'helper')).join(''):'<p class="muted small">Chưa có lời đặt lịch mới.</p>'}
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>Tin tuyển</h2><select id="jf" data-jobfilter style="width:auto" aria-label="Lọc loại việc">${opts(SERVICES,S.jobFilter,'Mọi việc')}</select></div>
+  ${jobs.length?jobs.map(j=>{const ap=j.applicants.includes(ME.helper);return `<div class="card"><h3>${esc(j.title)}</h3><p class="small muted">${esc(j.service)} · ${esc(j.area)} · ${esc(j.schedule)}</p><p class="small">${esc(j.desc)}</p><div class="kv"><span class="muted">Mức trả</span><span>${esc(j.pay)}</span></div><div class="kv"><span class="muted">Người đăng</span><span>${esc((D.renters[j.renterId]||{name:'Khách'}).name)}</span></div>
+    <div class="row">${ap?'<span class="ver">✓ Đã ứng tuyển</span>':'<button class="btn sm" data-act="apply" data-id="'+j.id+'">Ứng tuyển</button>'}<button class="btn ghost sm" data-act="chat" data-id="${j.renterId}|${ME.helper}">Nhắn tin</button></div></div>`}).join(''):'<p class="muted small">Không có tin nào cho loại việc này.</p>'}
+  </div>`}
+
+function vSched(){const mine=D.bookings.filter(b=>b.helperId===ME.helper);const up=mine.filter(b=>b.status==='accepted'||b.status==='working').sort((a,b)=>a.date.localeCompare(b.date));const past=mine.filter(b=>['done','cancelled','rejected'].includes(b.status)).reverse();return `<div class="pad stack">
+  <h2>Sắp tới (${up.length})</h2>${up.length?up.map(b=>bookingCard(b,'helper')).join(''):'<p class="muted small">Chưa có ca nào. Nhận việc ở tab Việc mới.</p>'}
+  <h2>Đã qua</h2>${past.length?past.map(b=>bookingCard(b,'helper')).join(''):'<p class="muted small">Chưa có.</p>'}</div>`}
+
+function vIncome(){const h=helper(ME.helper);const done=D.bookings.filter(b=>b.helperId===ME.helper&&b.status==='done');const paid=done.filter(b=>b.paid);const sum=paid.reduce((a,b)=>a+b.total,0);const wait=done.filter(b=>!b.paid).reduce((a,b)=>a+b.total,0);return `<div class="pad stack">
+  <div class="card"><p class="muted small">Đã nhận</p><p class="big">${vnd(sum)}</p><p class="small muted">${paid.length} ca đã thanh toán${wait?' · '+vnd(wait)+' đang chờ khách trả':''}</p></div>
+  <h2>Các ca đã hoàn thành</h2>
+  ${done.length?done.slice().reverse().map(b=>`<div class="card"><div class="kv"><span>${esc(b.service)} · ${fmtDate(b.date)}</span><span class="price">${vnd(b.total)}</span></div><p class="small muted">${esc((D.renters[b.renterId]||{name:'Khách'}).name)} · ${b.paid?'Đã thanh toán':'Chờ thanh toán'}</p></div>`).join(''):'<p class="muted small">Chưa có ca nào hoàn thành.</p>'}
+  <h2>Đánh giá nhận được <span class="star">${ratingTxt(h)}</span></h2>
+  ${h.reviews.length?h.reviews.slice().reverse().map(r=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(r.by)}</h3><span class="star">${'★'.repeat(r.stars)}</span></div><p class="small">${esc(r.text)}</p></div>`).join(''):'<p class="muted small">Chưa có đánh giá.</p>'}</div>`}
+
+function vProfile(){const h=helper(ME.helper);return `<form class="pad stack" data-form="profile">
+  <div class="row" style="flex-wrap:nowrap">${ava(h.name,true)}<div class="grow"><h2>${esc(h.name)}</h2><p class="small"><span class="star">${ratingTxt(h)}</span> ${h.verified?'· <span class="ver">✓ Đã xác minh</span>':''}</p></div></div>
+  <label>Họ tên<input id="pf-name" name="name" value="${esc(h.name)}" required></label>
+  <div class="row" style="flex-wrap:nowrap"><label class="grow">Giá mỗi giờ (đ)<input id="pf-price" name="price" type="number" min="30000" step="5000" value="${h.price}" required></label><label class="grow">Khu vực<select id="pf-area" name="area">${AREAS.map(a=>'<option'+(a===h.area?' selected':'')+'>'+a+'</option>').join('')}</select></label></div>
+  <div><p class="small" style="font-weight:500;margin-bottom:6px">Việc nhận làm</p><div class="checks">${SERVICES.map((s,i)=>'<label><input id="pf-sk'+i+'" type="checkbox" name="skills" value="'+s+'"'+(h.skills.includes(s)?' checked':'')+'>'+s+'</label>').join('')}</div></div>
+  <div><p class="small" style="font-weight:500;margin-bottom:6px">Ngày rảnh</p><div class="checks">${DAYS.map((d,i)=>'<label><input id="pf-d'+i+'" type="checkbox" name="free" value="'+d+'"'+(h.free.includes(d)?' checked':'')+'>'+d+'</label>').join('')}</div></div>
+  <label>Giới thiệu bản thân<textarea id="pf-bio" name="bio">${esc(h.bio)}</textarea></label>
+  <button class="btn full">Lưu hồ sơ</button>
+  ${accountActions('renter','Chuyển sang vai người thuê')}</form>`}
+
+/* ---------- Khung ---------- */
+const TITLES={helper:'Hồ sơ',book:'Đặt lịch',post:'Đăng tin tuyển',pay:'Thanh toán',review:'Đánh giá'};
+function render(){const app=document.getElementById('app');
+  if(!S.user){app.innerHTML=S.view.name==='login'?vLogin():vLanding();return}
+  const role=S.user.role,v=S.view.name;let body,title,sub=v!=='tab';
+  if(!sub){const t=TABS[role].find(x=>x[0]===S.tab)||TABS[role][0];title=t[1];
+    const map=role==='renter'?{find:vFind,jobs:vJobsRenter,orders:vOrders,chat:vChatList,me:vMeRenter}:{new:vNew,sched:vSched,chat:vChatList,income:vIncome,me:vProfile};
+    body=map[t[0]]()}
+  else if(v==='chat'){title=chatOther(S.view.id);body=vChat()}
+  else{title=TITLES[v];body={helper:vHelper,book:vBook,post:vPost,pay:vPay,review:vReview}[v]()}
+  app.innerHTML=`<div class="top">${sub?'<button class="back" data-act="back" aria-label="Quay lại">'+IC.back+'</button>':''}<h2>${esc(title)}</h2>${sub?'':'<span class="brand" style="color:var(--accent)">Smart Help</span>'}</div>
+    <main>${body}</main>
+    ${sub?'':'<nav class="tabs">'+TABS[role].map(t=>'<button data-act="tab" data-id="'+t[0]+'" aria-current="'+(t[0]===S.tab)+'">'+t[2]+'<span>'+t[1]+'</span></button>').join('')+'</nav>'}`;
+  if(v==='chat'){window.scrollTo(0,document.body.scrollHeight)}
+}
+
+function setStatus(id,st,msg){const b=D.bookings.find(x=>x.id===id);if(b){b.status=st;save();render();toast(msg)}}
+const ACT={
+  landing(){S.view={name:'landing'};render()},
+  login(id){go('login',id)},
+  tab(id){tab(id)},
+  back(){S.view={name:'tab'};render()},
+  helper(id){go('helper',id)}, book(id){go('book',id)}, post(){go('post')}, pay(id){go('pay',id)}, review(id){go('review',id)},
+  chat(id){if(!D.chats[id]){D.chats[id]=[];save()}go('chat',id)},
+  cancel(id){setStatus(id,'cancelled','Đã hủy đơn')},
+  accept(id){setStatus(id,'accepted','Đã nhận việc. Xem ở tab Lịch làm')},
+  reject(id){setStatus(id,'rejected','Đã từ chối')},
+  start(id){setStatus(id,'working','Đã bắt đầu ca làm')},
+  finish(id){setStatus(id,'done','Đã hoàn thành. Chờ khách thanh toán')},
+  apply(id){const j=D.jobs.find(x=>x.id===id);if(j&&!j.applicants.includes(ME.helper)){j.applicants.push(ME.helper);save();render();toast('Đã gửi ứng tuyển')}},
+  deljob(id){D.jobs=D.jobs.filter(j=>j.id!==id);save();render();toast('Đã gỡ tin')},
+  star(id){const box=document.getElementById('stars');box.dataset.n=id;box.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<+id))},
+  switch(id){S.user={role:id,id:ME[id]};save();tab(id==='renter'?'find':'new');toast(id==='renter'?'Đang ở vai người thuê':'Đang ở vai người giúp việc')},
+  reset(){D=seed();save();render();toast('Đã đặt lại dữ liệu mẫu')},
+  logout(){S.user=null;S.view={name:'landing'};save();render();window.scrollTo(0,0)}
+};
+const FORM={
+  login(f){const role=f.get('role');const name=String(f.get('name')).trim(),phone=String(f.get('phone')).trim();
+    if(role==='renter'){D.renters.u1.name=name;D.renters.u1.phone=phone}else{const h=helper('h1');h.name=name;h.phone=phone}
+    S.user={role,id:ME[role]};save();tab(role==='renter'?'find':'new');toast('Xin chào '+name)},
+  book(f){const h=helper(S.view.id);const hours=+f.get('hours');
+    D.bookings.push({id:uid('b'),renterId:ME.renter,helperId:h.id,service:f.get('service'),date:f.get('date'),time:f.get('time'),hours,address:String(f.get('address')).trim(),note:String(f.get('note')).trim(),total:h.price*hours,status:'pending',paid:false,review:null});
+    save();tab('orders');toast('Đã gửi yêu cầu. Chờ người giúp việc xác nhận')},
+  post(f){D.jobs.unshift({id:uid('j'),renterId:ME.renter,title:String(f.get('title')).trim(),service:f.get('service'),area:f.get('area'),schedule:String(f.get('schedule')).trim(),pay:String(f.get('pay')).trim(),desc:String(f.get('desc')).trim(),applicants:[]});
+    save();tab('jobs');toast('Đã đăng tin')},
+  pay(f){const b=D.bookings.find(x=>x.id===S.view.id);b.paid=true;b.method=f.get('method');save();go('review',b.id);toast('Thanh toán thành công')},
+  review(f){const b=D.bookings.find(x=>x.id===S.view.id);const stars=+document.getElementById('stars').dataset.n;const text=String(f.get('text')).trim();
+    b.review={stars,text};helper(b.helperId).reviews.push({by:D.renters[b.renterId].name,stars,text});save();tab('orders');toast('Cảm ơn bạn đã đánh giá')},
+  send(f){const text=String(f.get('text')).trim();if(!text)return;const k=S.view.id;(D.chats[k]=D.chats[k]||[]).push({from:S.user.role==='renter'?'r':'h',text});save();render();const i=document.getElementById('chat-input');if(i)i.focus()},
+  profile(f){const h=helper(ME.helper);const skills=f.getAll('skills');if(!skills.length){toast('Chọn ít nhất một việc nhận làm');return}
+    h.name=String(f.get('name')).trim();h.price=Math.max(0,+f.get('price')||0);h.area=f.get('area');h.skills=skills;h.free=f.getAll('free');h.bio=String(f.get('bio')).trim();save();render();toast('Đã lưu hồ sơ')}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(fn){if(el.type!=='submit')e.preventDefault();fn(el.dataset.id)}});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();FORM[f.dataset.form](new FormData(f))});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.filter){S.filter[t.dataset.filter]=t.value;render()}
+  else if('jobfilter' in t.dataset){S.jobFilter=t.value;render()}
+  else if(t.id==='bk-hours'){const el=document.getElementById('bk-total');el.textContent=vnd(+el.dataset.price*+t.value)}
+  else if(t.id==='login-role'){go('login',t.value)}
+});
+
+load();render();
+</script>
+</body>
+</html>
